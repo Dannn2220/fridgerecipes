@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:fridgerecipes/favoritos.dart';
+import 'package:fridgerecipes/detalle_receta.dart';
 import 'package:fridgerecipes/services/spoonacular_services.dart';
 import 'package:fridgerecipes/database/database_helper.dart';
 
@@ -151,111 +152,129 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     final ingredientesFaltantes =
         receta['missedIngredients'] as List? ?? [];
     final imagen = receta['image']?.toString() ?? '';
+    final id = receta['id'];
 
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (imagen.isNotEmpty)
-            Image.network(
-              imagen,
-              height: 165,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 130,
-                  color: const Color(0xFFE8F2E6),
-                  alignment: Alignment.center,
-                  child: Icon(Icons.restaurant, size: 48, color: verde),
-                );
-              },
-            )
-          else
-            Container(
-              height: 130,
-              color: const Color(0xFFE8F2E6),
-              alignment: Alignment.center,
-              child: Icon(Icons.restaurant, size: 48, color: verde),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        receta['title']?.toString() ?? 'Receta sin título',
-                        style: TextStyle(
-                          color: texto,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: id is num
+          ? () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DetalleReceta(
+                    recetaId: id.toInt(),
+                    titulo: receta['title']?.toString(),
+                    imagen: imagen,
+                  ),
+                ),
+              );
+            }
+          : null,
+      child: Card(
+        color: Colors.white,
+        elevation: 1,
+        margin: const EdgeInsets.only(bottom: 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (imagen.isNotEmpty)
+              Image.network(
+                imagen,
+                height: 165,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 130,
+                    color: const Color(0xFFE8F2E6),
+                    alignment: Alignment.center,
+                    child: Icon(Icons.restaurant, size: 48, color: verde),
+                  );
+                },
+              )
+            else
+              Container(
+                height: 130,
+                color: const Color(0xFFE8F2E6),
+                alignment: Alignment.center,
+                child: Icon(Icons.restaurant, size: 48, color: verde),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          receta['title']?.toString() ?? 'Receta sin título',
+                          style: TextStyle(
+                            color: texto,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
+                      IconButton(
+                        onPressed: () => _guardarFavorito(receta),
+                        icon: Icon(Icons.favorite_border, color: verde),
+                        tooltip: 'Guardar en favoritos',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${receta['usedIngredientCount'] ?? 0} ingredientes disponibles'
+                    '  •  ${receta['missedIngredientCount'] ?? 0} faltantes',
+                    style: TextStyle(color: texto.withOpacity(0.75)),
+                  ),
+                  if (ingredientesUsados.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Ya tienes:',
+                      style: TextStyle(
+                        color: verde,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                    IconButton(
-                      onPressed: () => _guardarFavorito(receta),
-                      icon: Icon(Icons.favorite_border, color: verde),
-                      tooltip: 'Guardar en favoritos',
+                    const SizedBox(height: 4),
+                    Text(
+                      ingredientesUsados
+                          .map((item) => item['name'] ?? '')
+                          .where((name) => name.toString().isNotEmpty)
+                          .join(', '),
+                      style: TextStyle(color: texto),
                     ),
                   ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${receta['usedIngredientCount'] ?? 0} ingredientes disponibles'
-                  '  •  ${receta['missedIngredientCount'] ?? 0} faltantes',
-                  style: TextStyle(color: texto.withOpacity(0.75)),
-                ),
-                if (ingredientesUsados.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'Ya tienes:',
-                    style: TextStyle(
-                      color: verde,
-                      fontWeight: FontWeight.bold,
+                  if (ingredientesFaltantes.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Te falta:',
+                      style: TextStyle(
+                        color: texto,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    ingredientesUsados
-                        .map((item) => item['name'] ?? '')
-                        .where((name) => name.toString().isNotEmpty)
-                        .join(', '),
-                    style: TextStyle(color: texto),
-                  ),
-                ],
-                if (ingredientesFaltantes.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Te falta:',
-                    style: TextStyle(
-                      color: texto,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 4),
+                    Text(
+                      ingredientesFaltantes
+                          .map((item) => item['name'] ?? '')
+                          .where((name) => name.toString().isNotEmpty)
+                          .join(', '),
+                      style: TextStyle(color: texto),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    ingredientesFaltantes
-                        .map((item) => item['name'] ?? '')
-                        .where((name) => name.toString().isNotEmpty)
-                        .join(', '),
-                    style: TextStyle(color: texto),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
