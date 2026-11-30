@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fridgerecipes/services/spoonacular_services.dart';
+import 'package:fridgerecipes/services/translation_service.dart';
 
 class DetalleReceta extends StatefulWidget {
   final int recetaId;
@@ -43,8 +44,22 @@ class _DetalleRecetaState extends State<DetalleReceta> {
       final data = respuesta['data'];
 
       if (statusCode >= 200 && statusCode < 300 && data is Map) {
+        final recetaTraducible = Map<String, dynamic>.from(data);
+
+        final tituloOriginal = recetaTraducible['title']?.toString() ?? '';
+        final resumenOriginal = _textoPlano(recetaTraducible['summary']);
+
+        final textosTraducidos = await TranslationService().traducirTextos([
+          tituloOriginal,
+          resumenOriginal,
+        ]);
+
+        recetaTraducible['title'] = textosTraducidos[0];
+        recetaTraducible['summary'] = textosTraducidos[1];
+
+        if (!mounted) return;
         setState(() {
-          _receta = Map<String, dynamic>.from(data);
+          _receta = recetaTraducible;
           _cargando = false;
         });
       } else {

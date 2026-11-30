@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:fridgerecipes/favoritos.dart';
 import 'package:fridgerecipes/detalle_receta.dart';
 import 'package:fridgerecipes/services/spoonacular_services.dart';
+import 'package:fridgerecipes/services/translation_service.dart';
 import 'package:fridgerecipes/database/database_helper.dart';
 
 void main() async {
@@ -103,6 +104,28 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     try {
       final ingredientes = _ingredientesSeleccionados.join(',');
       final resultado = await _api.getRecipes(ingredientes);
+
+      // Traducir los títulos de las recetas cuando la aplicación se ejecuta en Android.
+      final datos = resultado['data'];
+      if (datos is List) {
+        final recetas = datos
+            .whereType<Map>()
+            .map((receta) => Map<String, dynamic>.from(receta))
+            .toList();
+
+        final titulos = recetas
+            .map((receta) => receta['title']?.toString() ?? '')
+            .toList();
+
+        final titulosTraducidos =
+            await TranslationService().traducirTextos(titulos);
+
+        for (var i = 0; i < recetas.length; i++) {
+          recetas[i]['title'] = titulosTraducidos[i];
+        }
+
+        resultado['data'] = recetas;
+      }
 
       if (!mounted) return;
       setState(() {
