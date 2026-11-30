@@ -38,11 +38,93 @@ class MainApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      initialRoute: '/home',
+      initialRoute: '/splash',
       routes: {
+        '/splash': (context) => const SplashScreen(),
         '/home': (context) => const PantallaPrincipal(),
         '/favoritos': (context) => const Favoritos(),
       },
+    );
+  }
+}
+
+// Pantalla de bienvenida que se muestra al iniciar la aplicación.
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Después de 3 segundos, abrir la pantalla principal.
+    Future.delayed(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed('/home');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const verde = Color(0xFF2E7D32);
+    const fondo = Color(0xFFF5FAF4);
+
+    return Scaffold(
+      backgroundColor: fondo,
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/images/logo.png',
+                width: 190,
+                height: 190,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(
+                    Icons.kitchen_outlined,
+                    size: 120,
+                    color: verde,
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'FridgeRecipes',
+                style: TextStyle(
+                  color: verde,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Ideas deliciosas con lo que tienes',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF66836A),
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 30),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: verde,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -68,13 +150,13 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     {'nombre': 'Arroz', 'api': 'rice'},
     {'nombre': 'Leche', 'api': 'milk'},
     {'nombre': 'Zanahoria', 'api': 'carrot'},
-    {'nombre': 'Ajo', 'api': 'garlic'},
     {'nombre': 'Pimiento', 'api': 'bell pepper'},
     {'nombre': 'Pasta', 'api': 'pasta'},
     {'nombre': 'Limón', 'api': 'lemon'},
     {'nombre': 'Atún', 'api': 'tuna'},
     {'nombre': 'Frijoles', 'api': 'beans'},
     {'nombre': 'Aguacate', 'api': 'avocado'},
+    {'nombre': 'Fresa', 'api': 'strawberry'},
   ];
 
   final Set<String> _ingredientesSeleccionados = {};
@@ -441,7 +523,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                               )
                             : const Icon(Icons.search),
                         label: Text(
-                          _cargandoGet ? 'Buscando recetas...' : 'Ver recetas',
+                          _cargandoGet ? 'Buscando recetas...' : 'Buscar recetas',
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: verde,
