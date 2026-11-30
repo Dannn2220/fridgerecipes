@@ -57,6 +57,9 @@ class _DetalleRecetaState extends State<DetalleReceta> {
         recetaTraducible['title'] = textosTraducidos[0];
         recetaTraducible['summary'] = textosTraducidos[1];
 
+        // También traducimos las instrucciones de preparación.
+        await _traducirInstrucciones(recetaTraducible);
+
         if (!mounted) return;
         setState(() {
           _receta = recetaTraducible;
@@ -77,6 +80,94 @@ class _DetalleRecetaState extends State<DetalleReceta> {
         _error = 'Ocurrió un error al cargar la receta: $e';
         _cargando = false;
       });
+    }
+  }
+
+  Future<void> _traducirInstrucciones(
+    Map<String, dynamic> receta,
+  ) async {
+    final traductor = TranslationService();
+    final textos = <String>[];
+
+    final gruposOriginales = receta['analyzedInstructions'];
+
+    if (gruposOriginales is List && gruposOriginales.isNotEmpty) {
+      // Copiamos los grupos y pasos para no modificar directamente la respuesta.
+      final grupos = <Map<String, dynamic>>[];
+
+      for (final grupoElemento in gruposOriginales) {
+        if (grupoElemento is! Map) continue;
+
+        final grupo = Map<String, dynamic>.from(grupoElemento);
+        final nombreGrupo = _textoPlano(grupo['name']);
+
+        if (nombreGrupo.isNotEmpty) {
+          textos.add(nombreGrupo);
+          grupo['name'] = nombreGrupo;
+        }
+
+        final pasosOriginales = grupo['steps'];
+        if (pasosOriginales is List) {
+          final pasos = <Map<String, dynamic>>[];
+
+          for (final pasoElemento in pasosOriginales) {
+            if (pasoElemento is! Map) continue;
+
+            final paso = Map<String, dynamic>.from(pasoElemento);
+            final descripcion = _textoPlano(paso['step']);
+
+            if (descripcion.isNotEmpty) {
+              textos.add(descripcion);
+              paso['step'] = descripcion;
+            }
+
+            pasos.add(paso);
+          }
+
+          grupo['steps'] = pasos;
+        }
+
+        grupos.add(grupo);
+      }
+
+      if (textos.isNotEmpty) {
+        final traducidos = await traductor.traducirTextos(textos);
+        var indice = 0;
+
+        for (final grupo in grupos) {
+          final nombreGrupo = grupo['name']?.toString() ?? '';
+          if (nombreGrupo.isNotEmpty) {
+            grupo['name'] = traducidos[indice++];
+          }
+
+          final pasos = grupo['steps'];
+          if (pasos is List) {
+            for (final pasoElemento in pasos) {
+              if (pasoElemento is! Map) continue;
+
+              final paso = Map<String, dynamic>.from(pasoElemento);
+              final descripcion = paso['step']?.toString() ?? '';
+
+              if (descripcion.isNotEmpty) {
+                paso['step'] = traducidos[indice++];
+              }
+              // Conservamos los demás datos del paso, como su número.
+              final posicion = pasos.indexOf(pasoElemento);
+              pasos[posicion] = paso;
+            }
+          }
+        }
+      }
+
+      receta['analyzedInstructions'] = grupos;
+      return;
+    }
+
+    // Algunas recetas proporcionan las instrucciones como un solo texto.
+    final instrucciones = _textoPlano(receta['instructions']);
+    if (instrucciones.isNotEmpty) {
+      final traducidas = await traductor.traducirTextos([instrucciones]);
+      receta['instructions'] = traducidas.first;
     }
   }
 
