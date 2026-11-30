@@ -1,50 +1,42 @@
 import 'package:flutter/material.dart';
-import 'database/database_helper.dart';
+import 'package:fridgerecipes/database/database_helper.dart';
+import 'package:fridgerecipes/detalle_receta.dart';
 
-class Favoritos extends StatefulWidget 
-{
+class Favoritos extends StatefulWidget {
   const Favoritos({super.key});
 
   @override
   State<Favoritos> createState() => _FavoritosState();
 }
 
-class _FavoritosState extends State<Favoritos> 
-{
-
+class _FavoritosState extends State<Favoritos> {
   List<Map<String, dynamic>> _favoritos = [];
-
   bool _cargando = true;
 
-  // Colores de FridgeRecipes.
-  final Color verde = const Color(0xFF2E7D32);
-  final Color verdeClaro = const Color(0xFFA5D6A7);
-  final Color fondo = const Color(0xFFF5FAF4);
+  static const Color verde = Color(0xFF2E7D32);
+  static const Color verdeClaro = Color.fromARGB(255, 84, 155, 88);
+  static const Color fondo = Color(0xFFF5FAF4);
   final Color texto = const Color(0xFF20352A);
 
   @override
-  void initState() 
-  {
+  void initState() {
     super.initState();
     _cargarFavoritos();
   }
 
-  // Consultar las recetas guardadas
+  // Consultar las recetas guardadas.
   Future<void> _cargarFavoritos() async {
-    final resultado =
-        await DatabaseHelper.instance.obtenerFavoritos();
+    final resultado = await DatabaseHelper.instance.obtenerFavoritos();
 
     if (!mounted) return;
 
-    setState(() 
-    {
+    setState(() {
       _favoritos = resultado;
       _cargando = false;
     });
   }
 
-
-  // Mostrar confirmación antes de eliminar.
+ // Mostrar confirmación antes de eliminar.
   Future<void> _confirmarEliminacion(int recetaId) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -109,10 +101,9 @@ class _FavoritosState extends State<Favoritos>
     }
   }
 
-  // Eliminar una receta
+  // Eliminar una receta.
   Future<void> _eliminarFavorito(int recetaId) async {
     await DatabaseHelper.instance.eliminarFavorito(recetaId);
-
     await _cargarFavoritos();
 
     if (!mounted) return;
@@ -124,256 +115,133 @@ class _FavoritosState extends State<Favoritos>
     );
   }
 
-  @override
-  Widget build(BuildContext context) 
-  {
-    return Scaffold
-    (
-      backgroundColor: fondo,
+  void _abrirDetalle(Map<String, dynamic> receta) {
+    final id = receta['recetaId'];
+    if (id is! num) return;
 
-      appBar: AppBar
-      (
-        backgroundColor: fondo,
-        elevation: 0,
-        centerTitle: true,
-        title: 
-          Row
-          (
-            mainAxisSize: MainAxisSize.min,
-            children: 
-            [
-              Icon
-              (
-                Icons.kitchen,
-                color: verde,
-                size: 25,
-              ),
-              const SizedBox(width: 7),
-              Text
-              (
-                'FRIDGE RECIPES',
-                style: TextStyle
-                (
-                  color: verde,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2,
-                ),
-              ),
-            ],
-          ),
-      ),
-      body: Column
-      (
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children:
-        [
-          Padding
-          (
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-            child: Column
-            (
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children:
-              [
-                Text
-                (
-                  'Favoritos',
-                  style: TextStyle
-                  (
-                    color: texto,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 5),
-            Text('Tus recetas guardadas',
-            style:TextStyle(
-              color: texto.withOpacity(0.66),
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ),
-          ),
-
-           Expanded(
-            child: _cargando
-                ? Center(
-                    child: CircularProgressIndicator(color: verde),
-                  )
-                : _favoritos.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.favorite_border,
-                              size: 65,
-                              color: verdeClaro,
-                            ),
-                            const SizedBox(height: 15),
-                            Text(
-                              'Todavía no tienes recetas favoritas.',
-                              style: TextStyle(
-                                color: texto,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 5,
-                        ),
-                        itemCount: _favoritos.length,
-                        itemBuilder: (context, index) {
-                          final receta = _favoritos[index];
-                          final imagen = receta['imagen'] as String?;
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 13),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: verdeClaro.withOpacity(0.45),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(9),
-                              child: Row(
-                                children: [
-                                  // Imagen de la receta.
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: imagen != null && imagen.isNotEmpty
-                                        ? Image.network(
-                                            imagen,
-                                            width: 85,
-                                            height: 85,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stack) {
-                                              return _imagenAlternativa();
-                                            },
-                                          )
-                                        : _imagenAlternativa(),
-                                  ),
-
-                                  const SizedBox(width: 12),
-
-                                  // Información de la receta.
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          receta['titulo'] ?? 'Sin título',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: texto,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'Receta guardada',
-                                          style: TextStyle(
-                                            color: texto.withOpacity(0.65),
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Corazón y papelera.
-                                  Icon
-                                  (
-                                    Icons.favorite,
-                                    color: Colors.redAccent,
-                                    size: 21,
-                                  ),
-
-                                  IconButton(
-                                    tooltip: 'Eliminar favorito',
-                                    onPressed: () 
-                                    {
-                                      _confirmarEliminacion
-                                      (
-                                        (receta['recetaId'] as num).toInt(),
-                                      );
-                                    },
-                                    icon: Icon(
-                                      Icons.delete_outline,
-                                      color: texto.withOpacity(0.65),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-          ),
-        ],
-      ),
-
-      bottomNavigationBar: BottomNavigationBar
-      (
-        currentIndex: 1,
-        backgroundColor: Colors.white,
-        selectedItemColor: verde,
-//        unselectedItemColor: texto.withOpacity(0.66),
-        onTap: (index) 
-        {
-          if (index == 0) 
-          {
-            Navigator.pop(context);
-          }
-          else
-          {
-          Navigator.pushReplacementNamed(context, '/favoritos');
-          }
-        },
-        items: const 
-        [
-          BottomNavigationBarItem
-          (
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem
-          (
-            icon: Icon(Icons.favorite_border/*save, dinnig, bookmark */),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Favoritos',
-          ),
-        ],
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetalleReceta(
+          recetaId: id.toInt(),
+          titulo: receta['titulo']?.toString(),
+          imagen: receta['imagen']?.toString(),
+        ),
       ),
     );
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: fondo,
+      appBar: AppBar(
+        backgroundColor: fondo,
+        foregroundColor: verde,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Favoritos',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: _cargando
+          ? const Center(
+              child: CircularProgressIndicator(color: verde),
+            )
+          : _favoritos.isEmpty
+              ? const Center(
+                  child: Text('Todavía no tienes recetas favoritas.'),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _favoritos.length,
+                  itemBuilder: (context, index) {
+                    final receta = _favoritos[index];
+                    final imagen = receta['imagen'] as String?;
 
-  // Imagen alternativa si no se puede cargar la fotografía.
-  Widget _imagenAlternativa() 
-  {
-    return Container
-    (
-      width: 85,
-      height: 85,
-      color: verdeClaro.withOpacity(0.25),
-      child: Icon
-      (
-        Icons.restaurant,
-        color: verde,
-        size: 35,
+                    return Card(
+                      color: Colors.white,
+                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        onTap: () => _abrirDetalle(receta),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        leading: imagen != null && imagen.isNotEmpty
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  imagen,
+                                  width: 65,
+                                  height: 65,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.restaurant,
+                                    size: 40,
+                                  ),
+                                ),
+                              )
+                            : const Icon(Icons.restaurant, size: 40),
+                        title: Text(
+                          receta['titulo'] ?? 'Sin título',
+                          style: const TextStyle(
+                            color: Color(0xFF20352A),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+//                        subtitle: Text('ID: ${receta['recetaId']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Corazón de favorito.
+                            const Icon(
+                              Icons.favorite,
+                              color: Colors.redAccent,
+                              size: 21,
+                            ),
+
+                            // Botón para eliminar.
+                            IconButton(
+                              tooltip: 'Eliminar favorito',
+                              onPressed: () {
+                                _confirmarEliminacion(
+                                  (receta['recetaId'] as num).toInt(),
+                                );
+                              },
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: Colors.black.withOpacity(0.65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 1,
+        backgroundColor: Colors.white,
+        selectedItemColor: verde,
+        unselectedItemColor: Colors.grey,
+        onTap: (index) {
+          if (index == 0) {
+            Navigator.popUntil(context, (route) => route.isFirst);
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            label: 'Inicio',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite),
+            label: 'Favoritos',
+          ),
+        ],
       ),
     );
   }

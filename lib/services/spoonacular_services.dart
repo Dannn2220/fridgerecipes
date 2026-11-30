@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -55,8 +54,6 @@ class SpoonacularService {
       'email': correo,
     };
 
-//    print('API Key configurada: ${_apiKey.isNotEmpty}');
-
     final response = await http.post(
       uri,
       headers: _headers,
@@ -76,9 +73,7 @@ class SpoonacularService {
   }
 
   // GET: buscar recetas por ingredientes.
-  Future<Map<String, dynamic>> getRecipes(
-    String ingredientes,
-  ) async {
+  Future<Map<String, dynamic>> getRecipes(String ingredientes) async {
     final uri = Uri.https(
       _baseUrl,
       '/recipes/findByIngredients',
@@ -86,6 +81,20 @@ class SpoonacularService {
         'ingredients': ingredientes,
         'number': '5',
         'ranking': '1',
+      },
+    );
+
+    final response = await http.get(uri, headers: _headers);
+    return _resultado(response);
+  }
+
+  // GET: consultar la información completa de una receta por su ID.
+  Future<Map<String, dynamic>> getRecipeInformation(int recetaId) async {
+    final uri = Uri.https(
+      _baseUrl,
+      '/recipes/$recetaId/information',
+      {
+        'includeNutrition': 'false',
       },
     );
 
@@ -125,10 +134,8 @@ class SpoonacularService {
 
   // PUT: probar el método sobre la ruta de búsqueda.
   // Spoonacular no documenta PUT para este endpoint.
-  Future<Map<String, dynamic>> putRecipe() async 
-  {
-    final uri = Uri.https
-    (
+  Future<Map<String, dynamic>> putRecipe() async {
+    final uri = Uri.https(
       _baseUrl,
       '/recipes/findByIngredients',
       {
@@ -150,8 +157,7 @@ class SpoonacularService {
 
   // PATCH: probar el método sobre la misma ruta.
   // Spoonacular no documenta PATCH para este endpoint.
-  Future<Map<String, dynamic>> patchRecipe() async 
-  {
+  Future<Map<String, dynamic>> patchRecipe() async {
     final uri = Uri.https(
       _baseUrl,
       '/recipes/findByIngredients',
@@ -161,8 +167,7 @@ class SpoonacularService {
       },
     );
 
-    final response = await http.patch
-    (
+    final response = await http.patch(
       uri,
       headers: _headers,
       body: jsonEncode({
@@ -173,58 +178,56 @@ class SpoonacularService {
     return _resultado(response);
   }
 
-Future<Map<String, dynamic>> addMealPlanItem() 
-async {
-  if (username == null || hash == null) {
-    throw Exception('Primero debes conectar un usuario.');
+  Future<Map<String, dynamic>> addMealPlanItem() async {
+    if (username == null || hash == null) {
+      throw Exception('Primero debes conectar un usuario.');
+    }
+
+    final ahora = DateTime.now();
+    final fecha = DateTime(
+      ahora.year,
+      ahora.month,
+      ahora.day,
+    ).toUtc().millisecondsSinceEpoch ~/ 1000;
+
+    final uri = Uri.https(
+      _baseUrl,
+      '/mealplanner/$username/items',
+      {'hash': hash!},
+    );
+
+    final body = {
+      'date': fecha,
+      'slot': 1,
+      'position': 0,
+      'type': 'INGREDIENTS',
+      'value': {
+        'ingredients': [
+          {'name': '1 banana'},
+        ],
+      },
+    };
+
+    final response = await http.post(
+      uri,
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+
+    final resultado = _resultado(response);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        resultado['data'] is Map &&
+        resultado['data']['id'] is num) {
+      mealPlanItemId = (resultado['data']['id'] as num).toInt();
+    }
+
+    return resultado;
   }
 
-  final ahora = DateTime.now();
-  final fecha = DateTime(
-    ahora.year,
-    ahora.month,
-    ahora.day,
-  ).toUtc().millisecondsSinceEpoch ~/ 1000;
-
-  final uri = Uri.https(
-    _baseUrl,
-    '/mealplanner/$username/items',
-    {'hash': hash!},
-  );
-
-  final body = {
-    'date': fecha,
-    'slot': 1,
-    'position': 0,
-    'type': 'INGREDIENTS',
-    'value': {
-      'ingredients': [
-        {'name': '1 banana'},
-      ],
-    },
-  };
-
-  final response = await http.post(
-    uri,
-    headers: _headers,
-    body: jsonEncode(body),
-  );
-
-  final resultado = _resultado(response);
-
-  if (response.statusCode >= 200 &&
-      response.statusCode < 300 &&
-      resultado['data'] is Map &&
-      resultado['data']['id'] is num) {
-    mealPlanItemId = (resultado['data']['id'] as num).toInt();
-  }
-
-  return resultado;
-}
   // DELETE: eliminar un elemento del plan de comidas.
-  Future<Map<String, dynamic>> deleteMealPlanItem(
-    int itemId,
-  ) async {
+  Future<Map<String, dynamic>> deleteMealPlanItem(int itemId) async {
     if (username == null || hash == null) {
       throw Exception(
         'Primero debes conectar un usuario con Spoonacular.',
@@ -234,9 +237,7 @@ async {
     final uri = Uri.https(
       _baseUrl,
       '/mealplanner/$username/items/$itemId',
-      {
-        'hash': hash!,
-      },
+      {'hash': hash!},
     );
 
     final response = await http.delete(
