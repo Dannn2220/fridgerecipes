@@ -68,13 +68,13 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
     {'nombre': 'Arroz', 'api': 'rice'},
     {'nombre': 'Leche', 'api': 'milk'},
     {'nombre': 'Zanahoria', 'api': 'carrot'},
-    {'nombre': 'Ajo', 'api': 'garlic'},
     {'nombre': 'Pimiento', 'api': 'bell pepper'},
     {'nombre': 'Pasta', 'api': 'pasta'},
     {'nombre': 'Limón', 'api': 'lemon'},
     {'nombre': 'Atún', 'api': 'tuna'},
     {'nombre': 'Frijoles', 'api': 'beans'},
     {'nombre': 'Aguacate', 'api': 'avocado'},
+    {'nombre': 'Fresa', 'api': 'strawberry'},
   ];
 
   final Set<String> _ingredientesSeleccionados = {};
@@ -441,7 +441,7 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> {
                               )
                             : const Icon(Icons.search),
                         label: Text(
-                          _cargandoGet ? 'Buscando recetas...' : 'Ver recetas',
+                          _cargandoGet ? 'Buscando recetas...' : 'Buscar recetas',
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: verde,
