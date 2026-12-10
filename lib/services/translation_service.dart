@@ -4,8 +4,8 @@ import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 
 class TranslationService {
   Future<List<String>> traducirTextos(List<String> textos) async {
-    // ML Kit solo se utiliza en Android. En Windows se conserva el texto original.
-    if (!Platform.isAndroid || textos.isEmpty) {
+    // ML Kit se utiliza en Android e iOS. En Windows se conserva el texto original.
+    if (!(Platform.isAndroid || Platform.isIOS) || textos.isEmpty) {
       return textos;
     }
 
