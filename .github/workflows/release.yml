@@ -1,0 +1,117 @@
+
+name: Build and Release FridgeRecipes
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+
+      - name: Descargar dependencias
+        run: flutter pub get
+
+      - name: Compilar APK
+        run: >
+          flutter build apk --release
+          --dart-define=SPOONACULAR_API_KEY=${{ secrets.SPOONACULAR_API_KEY }}
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FridgeRecipes-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  build-ios:
+    name: Build iOS IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+
+      - name: Habilitar Swift Package Manager
+        run: flutter config --enable-swift-package-manager
+
+      - name: Descargar dependencias
+        run: flutter pub get
+
+
+      - name: Compilar aplicación iOS
+        run: >
+          flutter build ios --release --no-codesign
+          --dart-define=SPOONACULAR_API_KEY=${{ secrets.SPOONACULAR_API_KEY }}
+
+      - name: Empaquetar IPA sin firma
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          mkdir -p build/ios/ipa
+          zip -r build/ios/ipa/FridgeRecipes.ipa Payload
+
+      - name: Guardar IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FridgeRecipes-IPA
+          path: build/ios/ipa/*.ipa
+
+  create-release:
+    name: Create GitHub Release
+    needs:
+      - build-android
+      - build-ios
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar APK
+        uses: actions/download-artifact@v4
+        with:
+          name: FridgeRecipes-APK
+          path: release-files
+
+      - name: Descargar IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: FridgeRecipes-IPA
+          path: release-files
+
+      - name: Publicar GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: FridgeRecipes v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: release-files/*
+          fail_on_unmatched_files: true
